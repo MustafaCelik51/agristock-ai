@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgriStock AI — Agriculture and Food Stock System</title>
+  <meta name="description" content="Sprint #1 FEFO inventory dashboard: register batches, enforce storage capacity, and dispatch earliest-expiring food lots first.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@400;500;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <a class="skip" href="#board">Skip to active batches</a>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="wordmark" href="#board" aria-label="AgriStock AI stock board">
+        <span>AgriStock AI</span>
+        <span class="wordmark-tag">FEFO Ledger</span>
+      </a>
+      <button class="btn btn-ghost nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="topnav">Sections</button>
+      <nav class="topnav" id="topnav" data-open="false" aria-label="Stock board">
+        <a href="#board" aria-current="location">Active Batches</a>
+        <a href="#register">Register Batch</a>
+        <a href="#dispatch">Outbound Dispatch</a>
+        <a href="#audit">StockMovement Audit Log</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="critical" id="critical" hidden>
+    <div class="container critical-inner" id="critical-list" role="alert"></div>
+  </div>
+
+  <main>
+    <section id="board">
+      <div class="container board-intro">
+        <div class="board-head">
+          <div>
+            <h1>Active Batches</h1>
+            <p class="lead">Live food &amp; agricultural stock sorted by expiration date ascending. Lots expiring within 5 days are highlighted.</p>
+          </div>
+          <div class="board-legend" aria-label="Table legend">
+            <span class="legend-item"><span class="legend-swatch legend-soon" aria-hidden="true"></span>Expiring &le; 5 days</span>
+            <span class="legend-item"><span class="badge">FEFO Priority / Dispatch First</span></span>
+          </div>
+        </div>
+
+        <div class="plates" id="facility-plates">
+          <div class="plate">
+            <p class="plate-name"><span class="plate-id">FAC-01</span> Antalya Cold Store</p>
+            <p class="plate-figure"><span class="figure" id="free-FAC-01">6,100</span> <span class="plate-unit">free of 8,000</span></p>
+            <p class="plate-meta">Cold Storage &middot; 1. Cadde, Döşemealtı OSB, Antalya</p>
+          </div>
+          <div class="plate">
+            <p class="plate-name"><span class="plate-id">FAC-02</span> Konya Grain Shed</p>
+            <p class="plate-figure"><span class="figure" id="free-FAC-02">102</span> <span class="plate-unit">free of 120</span></p>
+            <p class="plate-meta">Dry Warehouse &middot; Ankara Yolu, Selçuklu, Konya</p>
+          </div>
+        </div>
+
+        <div class="product-strip" id="product-strip" aria-label="Food product stock levels"></div>
+      </div>
+
+      <div class="board">
+        <div class="container" id="batch-region" aria-busy="false">
+          <noscript><p>Register and dispatch require JavaScript. The sample lots below reflect the initial seeded ledger.</p></noscript>
+          <div class="skeleton" id="batch-loading" hidden>
+            <p class="visually-hidden">Loading active batches.</p>
+            <div class="skeleton-row"></div>
+            <div class="skeleton-row"></div>
+            <div class="skeleton-row"></div>
+            <div class="skeleton-row"></div>
+          </div>
+          <div class="empty" id="batch-empty" hidden>
+            <p>No active batches in stock. Register a batch to put inventory on this board.</p>
+            <a href="#register">Register Batch</a>
+          </div>
+          <div class="empty" id="batch-error" hidden>
+            <p id="batch-error-text">The saved ledger could not be read. Restore the sample stock to continue.</p>
+            <button class="btn btn-primary" id="batch-restore" type="button">Restore sample stock</button>
+          </div>
+          <div class="table-scroll" id="batch-table-wrap">
+            <table class="data-table">
+              <caption class="visually-hidden">Active Batches sorted by expirationDate ascending</caption>
+              <colgroup>
+                <col class="col-batch">
+                <col class="col-product">
+                <col class="col-facility">
+                <col class="col-prod-date">
+                <col class="col-expires">
+                <col class="col-days">
+                <col class="col-qty">
+                <col class="col-temp">
+                <col class="col-priority">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col">Batch Number</th>
+                  <th scope="col">Product</th>
+                  <th scope="col">Facility</th>
+                  <th scope="col">Produced</th>
+                  <th scope="col">Expires</th>
+                  <th scope="col">Shelf Life</th>
+                  <th scope="col" class="num">Quantity</th>
+                  <th scope="col" class="num">Opt. Temp</th>
+                  <th scope="col">FEFO Status</th>
+                </tr>
+              </thead>
+              <tbody id="batch-tbody">
+                <tr data-batch="B-TOM-1017" data-product="PRD-01" data-soon="true" data-fefo="true" class="is-soon">
+                  <td data-label="Batch Number"><span>B-TOM-1017</span></td>
+                  <td data-label="Product"><span>Roma tomato</span></td>
+                  <td data-label="Facility"><span>Antalya Cold Store</span></td>
+                  <td data-label="Produced"><span><time datetime="2026-12-10">10 Dec 2026</time></span></td>
+                  <td data-label="Expires"><span><time datetime="2026-12-17">17 Dec 2026</time></span></td>
+                  <td data-label="Shelf Life" class="num"><span class="days">3&nbsp;days</span></td>
+                  <td data-label="Quantity" class="num"><span>420&nbsp;kg</span></td>
+                  <td data-label="Opt. Temp" class="num"><span>8&nbsp;°C</span></td>
+                  <td data-label="FEFO Status"><span><span class="badge">FEFO Priority / Dispatch First</span></span></td>
+                </tr>
+                <tr data-batch="B-YOG-1119" data-product="PRD-03" data-soon="true" data-fefo="true" class="is-soon">
+                  <td data-label="Batch Number"><span>B-YOG-1119</span></td>
+                  <td data-label="Product"><span>Strained yoghurt</span></td>
+                  <td data-label="Facility"><span>Antalya Cold Store</span></td>
+                  <td data-label="Produced"><span><time datetime="2026-12-11">11 Dec 2026</time></span></td>
+                  <td data-label="Expires"><span><time datetime="2026-12-19">19 Dec 2026</time></span></td>
+                  <td data-label="Shelf Life" class="num"><span class="days">5&nbsp;days</span></td>
+                  <td data-label="Quantity" class="num"><span>620&nbsp;kg</span></td>
+                  <td data-label="Opt. Temp" class="num"><span>4&nbsp;°C</span></td>
+                  <td data-label="FEFO Status"><span><span class="badge">FEFO Priority / Dispatch First</span></span></td>
+                </tr>
+                <tr data-batch="B-TOM-0228" data-product="PRD-01">
+                  <td data-label="Batch Number"><span>B-TOM-0228</span></td>
+                  <td data-label="Product"><span>Roma tomato</span></td>
+                  <td data-label="Facility"><span>Antalya Cold Store</span></td>
+                  <td data-label="Produced"><span><time datetime="2026-12-02">2 Dec 2026</time></span></td>
+                  <td data-label="Expires"><span><time datetime="2026-12-28">28 Dec 2026</time></span></td>
+                  <td data-label="Shelf Life" class="num"><span class="days">14&nbsp;days</span></td>
+                  <td data-label="Quantity" class="num"><span>860&nbsp;kg</span></td>
+                  <td data-label="Opt. Temp" class="num"><span>8&nbsp;°C</span></td>
+                  <td data-label="FEFO Status"><span></span></td>
+                </tr>
+                <tr data-batch="B-WHT-1102" data-product="PRD-02" data-fefo="true">
+                  <td data-label="Batch Number"><span>B-WHT-1102</span></td>
+                  <td data-label="Product"><span>Durum wheat</span></td>
+                  <td data-label="Facility"><span>Konya Grain Shed</span></td>
+                  <td data-label="Produced"><span><time datetime="2026-11-02">2 Nov 2026</time></span></td>
+                  <td data-label="Expires"><span><time datetime="2027-08-01">1 Aug 2027</time></span></td>
+                  <td data-label="Shelf Life" class="num"><span class="days">230&nbsp;days</span></td>
+                  <td data-label="Quantity" class="num"><span>18&nbsp;ton</span></td>
+                  <td data-label="Opt. Temp" class="num"><span>15&nbsp;°C</span></td>
+                  <td data-label="FEFO Status"><span><span class="badge">FEFO Priority / Dispatch First</span></span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container work">
+      <section class="panel" id="register">
+        <p class="panel-kicker">US-01 &middot; Inbound Lot Registration</p>
+        <h2>Register Batch</h2>
+        <p class="lead">Register a new batch to a storage facility. Automatically logs an inbound (&ldquo;in&rdquo;) StockMovement.</p>
+        <form id="register-form" method="get" action="#board" novalidate>
+          <p class="alert" id="register-alert" role="alert" hidden></p>
+          <fieldset id="register-fields">
+            <legend class="visually-hidden">Register a batch</legend>
+            <div class="fields">
+              <div class="field">
+                <label for="reg-product">FoodProduct</label>
+                <select class="select" id="reg-product" name="productId" required aria-required="true" aria-describedby="reg-product-hint">
+                  <option value="PRD-01">PRD-01 &middot; Roma tomato</option>
+                  <option value="PRD-02">PRD-02 &middot; Durum wheat</option>
+                  <option value="PRD-03">PRD-03 &middot; Strained yoghurt</option>
+                </select>
+                <p class="hint" id="reg-product-hint">Fresh Vegetables, unit kg.</p>
+              </div>
+              <div class="field">
+                <label for="reg-facility">StorageFacility</label>
+                <select class="select" id="reg-facility" name="facilityId" required aria-required="true" aria-describedby="reg-facility-hint">
+                  <option value="FAC-01">FAC-01 &middot; Antalya Cold Store</option>
+                  <option value="FAC-02">FAC-02 &middot; Konya Grain Shed</option>
+                </select>
+                <p class="hint" id="reg-facility-hint">Cold Storage. 6,100 free of 8,000.</p>
+              </div>
+              <div class="field">
+                <label for="reg-batch">Batch Number</label>
+                <input class="input" id="reg-batch" name="batchNumber" type="text" required aria-required="true" autocomplete="off" placeholder="B-TOM-1401" aria-describedby="reg-batch-hint">
+                <p class="hint" id="reg-batch-hint">Must be unique.</p>
+              </div>
+              <div class="field">
+                <label for="reg-qty">Quantity</label>
+                <input class="input" id="reg-qty" name="quantity" type="number" inputmode="decimal" min="0" step="any" required aria-required="true" autocomplete="off" placeholder="100" aria-describedby="reg-qty-hint">
+                <p class="hint" id="reg-qty-hint">Greater than 0, within remaining capacity.</p>
+              </div>
+              <div class="field">
+                <label for="reg-prod-date">Production Date</label>
+                <input class="input" id="reg-prod-date" name="productionDate" type="date" required aria-required="true" aria-describedby="reg-prod-date-hint">
+                <p class="hint" id="reg-prod-date-hint">Date the batch was produced.</p>
+              </div>
+              <div class="field">
+                <label for="reg-exp-date">Expiration Date</label>
+                <input class="input" id="reg-exp-date" name="expirationDate" type="date" required aria-required="true" aria-describedby="reg-exp-date-hint">
+                <p class="hint" id="reg-exp-date-hint">Strictly later than production date.</p>
+              </div>
+              <div class="field">
+                <label for="reg-temp">Optimal Temperature (&deg;C)</label>
+                <input class="input" id="reg-temp" name="optimalTemperature" type="number" inputmode="decimal" step="any" required aria-required="true" autocomplete="off" placeholder="4" aria-describedby="reg-temp-hint">
+                <p class="hint" id="reg-temp-hint">&deg;C (negative values allowed).</p>
+              </div>
+              <div class="field form-actions">
+                <button class="btn btn-primary" type="submit">Register Batch</button>
+              </div>
+            </div>
+          </fieldset>
+          <p class="status" id="register-status" role="status"></p>
+        </form>
+      </section>
+
+      <section class="panel" id="dispatch">
+        <p class="panel-kicker">US-02 &middot; Automated FEFO Engine</p>
+        <h2>Outbound Dispatch</h2>
+        <p class="lead">Active batches are sorted by earliest expiration date first. The top FEFO batch is pre-selected.</p>
+        <form id="dispatch-form" method="get" action="#board" novalidate>
+          <p class="alert" id="dispatch-alert" role="alert" hidden></p>
+          <fieldset id="dispatch-fields">
+            <legend class="visually-hidden">Dispatch a batch</legend>
+            <div class="field">
+              <label for="dis-product">FoodProduct</label>
+              <select class="select" id="dis-product" name="productId" required aria-required="true" aria-describedby="dis-product-hint">
+                <option value="PRD-01">PRD-01 &middot; Roma tomato</option>
+                <option value="PRD-02">PRD-02 &middot; Durum wheat</option>
+                <option value="PRD-03">PRD-03 &middot; Strained yoghurt</option>
+              </select>
+              <p class="hint" id="dis-product-hint">Fresh Vegetables, sorted earliest expiration first.</p>
+            </div>
+            <div class="lots" id="dispatch-lots" role="radiogroup" aria-label="FEFO sorted active batches">
+              <label class="lot">
+                <input type="radio" name="batchNumber" value="B-TOM-1017" checked>
+                <span>
+                  <span class="lot-id">B-TOM-1017</span>
+                  <span class="lot-meta">Expires 17 Dec 2026</span>
+                  <span class="lot-meta">420&nbsp;kg at Antalya Cold Store</span>
+                  <span class="badge">FEFO Priority / Dispatch First</span>
+                </span>
+              </label>
+              <label class="lot">
+                <input type="radio" name="batchNumber" value="B-TOM-0228">
+                <span>
+                  <span class="lot-id">B-TOM-0228</span>
+                  <span class="lot-meta">Expires 28 Dec 2026</span>
+                  <span class="lot-meta">860&nbsp;kg at Antalya Cold Store</span>
+                </span>
+              </label>
+            </div>
+            <div class="field after-lots">
+              <label for="dis-qty">Dispatch Quantity</label>
+              <input class="input" id="dis-qty" name="quantity" type="number" inputmode="decimal" min="0" step="any" required aria-required="true" autocomplete="off" placeholder="100" aria-describedby="dis-qty-hint">
+              <p class="hint" id="dis-qty-hint">Up to 420&nbsp;kg in B-TOM-1017.</p>
+            </div>
+            <div class="form-actions after-lots">
+              <button class="btn btn-primary" type="submit">Confirm Dispatch</button>
+            </div>
+          </fieldset>
+          <p class="status" id="dispatch-status" role="status"></p>
+        </form>
+      </section>
+    </div>
+
+    <section class="container audit" id="audit">
+      <h2>StockMovement Audit Log</h2>
+      <p class="lead">All inbound (&ldquo;in&rdquo;) and outbound (&ldquo;out&rdquo;) transactions in reverse chronological order.</p>
+      <div id="audit-region" aria-busy="false">
+        <div class="skeleton" id="audit-loading" hidden>
+          <p class="visually-hidden">Loading the audit log.</p>
+          <div class="skeleton-row"></div>
+          <div class="skeleton-row"></div>
+          <div class="skeleton-row"></div>
+          <div class="skeleton-row"></div>
+        </div>
+        <div class="empty" id="audit-empty" hidden>
+          <p>No in or out movements yet. Registering or dispatching a batch records a movement row.</p>
+        </div>
+        <div class="empty" id="audit-error" hidden>
+          <p id="audit-error-text">The audit log waits until the ledger is restored.</p>
+        </div>
+        <div class="table-scroll" id="audit-table-wrap">
+          <table class="data-table">
+            <caption class="visually-hidden">StockMovement Audit Log, reverse chronological order</caption>
+            <colgroup>
+              <col class="col-move-id">
+              <col class="col-when">
+              <col class="col-type">
+              <col class="col-move-product">
+              <col class="col-move-batch">
+              <col class="col-move-facility">
+              <col class="col-move-qty">
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col">Movement ID</th>
+                <th scope="col">Timestamp</th>
+                <th scope="col">Type</th>
+                <th scope="col">Product</th>
+                <th scope="col">Batch Number</th>
+                <th scope="col">Facility</th>
+                <th scope="col" class="num">Quantity</th>
+              </tr>
+            </thead>
+            <tbody id="audit-tbody">
+              <tr>
+                <td data-label="Movement ID"><span>MOV-2404</span></td>
+                <td data-label="Timestamp"><span><time datetime="2026-12-11T06:20:00.000Z">11 Dec 2026, 09:20</time></span></td>
+                <td data-label="Type"><span class="move-type move-in">in</span></td>
+                <td data-label="Product"><span>Strained yoghurt</span></td>
+                <td data-label="Batch Number"><span>B-YOG-1119</span></td>
+                <td data-label="Facility"><span>Antalya Cold Store</span></td>
+                <td data-label="Quantity" class="num"><span>620&nbsp;kg</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="restore">
+        <button class="btn btn-ghost" id="restore-open" type="button">Restore sample stock</button>
+        <p class="status" id="restore-status" role="status"></p>
+        <div class="restore-panel" id="restore-panel" hidden>
+          <p>This resets all batches and stock movements to the pre-seeded Antalya and Konya dataset.</p>
+          <div class="form-actions">
+            <button class="btn btn-primary" id="restore-confirm" type="button">Restore sample now</button>
+            <button class="btn btn-ghost" id="restore-cancel" type="button">Keep current ledger</button>
+          </div>
+        </div>
+      </div>
+      <p class="ledger-note">Changes persist locally in your browser without requiring any database setup.</p>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
