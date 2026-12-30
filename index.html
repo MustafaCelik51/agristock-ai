@@ -20,10 +20,12 @@
       </a>
       <button class="btn btn-ghost nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="topnav">Sections</button>
       <nav class="topnav" id="topnav" data-open="false" aria-label="Stock board">
-        <a href="#board" aria-current="location">Active Batches</a>
+        <a href="#command-center" aria-current="location">Command Center</a>
+        <a href="#board">Active Batches</a>
         <a href="#register">Register Batch</a>
         <a href="#dispatch">Outbound Dispatch</a>
-        <a href="#audit">StockMovement Audit Log</a>
+        <a href="#sensors">Sensors</a>
+        <a href="#audit">Audit Log</a>
       </nav>
     </div>
   </header>
@@ -33,15 +35,52 @@
   </div>
 
   <main>
+    <section class="command-center" id="command-center" aria-labelledby="cc-heading">
+      <div class="container">
+        <div class="cc-head">
+          <div>
+            <p class="panel-kicker">US-04 &middot; Freshness Decision Support</p>
+            <h1 id="cc-heading">Command Center &mdash; Critical Risks Requiring Action Today</h1>
+            <p class="lead">Review FreshnessAgent recommendations backed by shelf life, consumption velocity, and SensorStation telemetry. One click to approve, reject, or undo.</p>
+          </div>
+          <div class="cc-controls">
+            <div class="cc-agent-meta" id="agent-meta" aria-live="polite">
+              <span class="badge" id="agent-status-badge">AGT-FRESH-01 &middot; Active</span>
+              <span class="cc-scan-time" id="agent-last-scan">Last scan: pending</span>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-primary" id="agent-scan-btn" type="button">Run Agent Scan</button>
+              <label class="autoscan-toggle" for="agent-autoscan">
+                <input type="checkbox" id="agent-autoscan">
+                <span>Background Auto-Scan (60s)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <p class="status" id="cc-status" role="status"></p>
+        <div class="cc-grid" id="cc-pending-list" aria-live="polite"></div>
+        <div class="empty cc-empty" id="cc-empty" hidden>
+          <p>No pending risks require action right now. All monitored batches are within safe thresholds.</p>
+        </div>
+
+        <div class="cc-history" id="cc-history-wrap" hidden>
+          <h2 class="cc-history-title">Action History &amp; Undo</h2>
+          <div class="cc-history-list" id="cc-history-list"></div>
+        </div>
+      </div>
+    </section>
+
     <section id="board">
       <div class="container board-intro">
         <div class="board-head">
           <div>
-            <h1>Active Batches</h1>
+            <h2>Active Batches</h2>
             <p class="lead">Live food &amp; agricultural stock sorted by expiration date ascending. Lots expiring within 5 days are highlighted.</p>
           </div>
           <div class="board-legend" aria-label="Table legend">
             <span class="legend-item"><span class="legend-swatch legend-soon" aria-hidden="true"></span>Expiring &le; 5 days</span>
+            <span class="legend-item"><span class="legend-swatch legend-expired" aria-hidden="true"></span>Expired (&lt; 0 days)</span>
             <span class="legend-item"><span class="badge">FEFO Priority / Dispatch First</span></span>
           </div>
         </div>
@@ -270,9 +309,17 @@
       </section>
     </div>
 
+    <section class="container sensors" id="sensors" aria-labelledby="sensors-heading">
+      <p class="panel-kicker">US-03 &middot; Environmental Monitoring</p>
+      <h2 id="sensors-heading">SensorStation Telemetry</h2>
+      <p class="lead">Live temperature and humidity readings per StorageFacility. Adjust readings to simulate thermal deviations and re-run FreshnessAgent.</p>
+      <p class="status" id="sensor-status" role="status"></p>
+      <div class="sensor-grid" id="sensor-grid"></div>
+    </section>
+
     <section class="container audit" id="audit">
       <h2>StockMovement Audit Log</h2>
-      <p class="lead">All inbound (&ldquo;in&rdquo;) and outbound (&ldquo;out&rdquo;) transactions in reverse chronological order.</p>
+      <p class="lead">All inbound (&ldquo;in&rdquo;), outbound (&ldquo;out&rdquo;), and spoiled disposal (&ldquo;wasted&rdquo;) transactions in reverse chronological order.</p>
       <div id="audit-region" aria-busy="false">
         <div class="skeleton" id="audit-loading" hidden>
           <p class="visually-hidden">Loading the audit log.</p>
@@ -338,6 +385,7 @@
       <p class="ledger-note">Changes persist locally in your browser without requiring any database setup.</p>
     </section>
   </main>
+  <script src="src/core.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

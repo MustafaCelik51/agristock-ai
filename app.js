@@ -1,263 +1,46 @@
 (function () {
   "use strict";
 
-  var STORAGE_KEY = "agristock.sprint1.v1";
-
-  /* === 1. STRICT DOMAIN MODEL (MANDATORY NAMING) === */
-  class StorageFacility {
-    constructor(data) {
-      this.facilityId = data.facilityId;
-      this.name = data.name;
-      this.address = data.address;
-      this.totalCapacity = data.totalCapacity;
-      this.facilityType = data.facilityType;
-    }
+  var Core = window.AgriStockCore;
+  if (!Core) {
+    throw new Error("AgriStockCore must be loaded before app.js.");
   }
 
-  class FoodProduct {
-    constructor(data) {
-      this.productId = data.productId;
-      this.name = data.name;
-      this.category = data.category;
-      this.unitType = data.unitType;
-      this.criticalStockThreshold = data.criticalStockThreshold;
-    }
-  }
-
-  class Batch {
-    constructor(data) {
-      this.batchNumber = data.batchNumber;
-      this.productId = data.productId;
-      this.facilityId = data.facilityId;
-      this.productionDate = data.productionDate;
-      this.expirationDate = data.expirationDate;
-      this.quantity = data.quantity;
-      this.optimalTemperature = data.optimalTemperature;
-    }
-  }
-
-  class StockMovement {
-    constructor(data) {
-      this.movementId = data.movementId;
-      this.timestamp = data.timestamp;
-      this.movementType = data.movementType;
-      this.batchNumber = data.batchNumber;
-      this.facilityId = data.facilityId;
-      this.quantity = data.quantity;
-    }
-  }
-
-  function isoDateOffset(offsetDays) {
-    var now = new Date();
-    var utc = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + offsetDays));
-    return utc.toISOString().slice(0, 10);
-  }
-
-  function isoTimestampOffset(offsetDays, hourUtc, minuteUtc) {
-    var now = new Date();
-    var utc = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + offsetDays, hourUtc, minuteUtc, 0));
-    return utc.toISOString();
-  }
-
-  function buildSeedState() {
-    var facilities = [
-      new StorageFacility({
-        facilityId: "FAC-01",
-        name: "Antalya Cold Store",
-        address: "1. Cadde, Döşemealtı OSB, Antalya",
-        totalCapacity: 8000,
-        facilityType: "Cold Storage"
-      }),
-      new StorageFacility({
-        facilityId: "FAC-02",
-        name: "Konya Grain Shed",
-        address: "Ankara Yolu, Selçuklu, Konya",
-        totalCapacity: 120,
-        facilityType: "Dry Warehouse"
-      })
-    ];
-
-    var products = [
-      new FoodProduct({
-        productId: "PRD-01",
-        name: "Roma tomato",
-        category: "Fresh Vegetables",
-        unitType: "kg",
-        criticalStockThreshold: 1100
-      }),
-      new FoodProduct({
-        productId: "PRD-02",
-        name: "Durum wheat",
-        category: "Grains",
-        unitType: "ton",
-        criticalStockThreshold: 8
-      }),
-      new FoodProduct({
-        productId: "PRD-03",
-        name: "Strained yoghurt",
-        category: "Dairy",
-        unitType: "kg",
-        criticalStockThreshold: 500
-      })
-    ];
-
-    var batches = [
-      new Batch({
-        batchNumber: "B-TOM-1017",
-        productId: "PRD-01",
-        facilityId: "FAC-01",
-        productionDate: isoDateOffset(-4),
-        expirationDate: isoDateOffset(3),
-        quantity: 420,
-        optimalTemperature: 8
-      }),
-      new Batch({
-        batchNumber: "B-YOG-1119",
-        productId: "PRD-03",
-        facilityId: "FAC-01",
-        productionDate: isoDateOffset(-3),
-        expirationDate: isoDateOffset(5),
-        quantity: 620,
-        optimalTemperature: 4
-      }),
-      new Batch({
-        batchNumber: "B-TOM-0228",
-        productId: "PRD-01",
-        facilityId: "FAC-01",
-        productionDate: isoDateOffset(-12),
-        expirationDate: isoDateOffset(14),
-        quantity: 860,
-        optimalTemperature: 8
-      }),
-      new Batch({
-        batchNumber: "B-WHT-1102",
-        productId: "PRD-02",
-        facilityId: "FAC-02",
-        productionDate: isoDateOffset(-42),
-        expirationDate: isoDateOffset(230),
-        quantity: 18,
-        optimalTemperature: 15
-      })
-    ];
-
-    var movements = [
-      new StockMovement({
-        movementId: "MOV-2404",
-        timestamp: isoTimestampOffset(-3, 6, 20),
-        movementType: "in",
-        batchNumber: "B-YOG-1119",
-        facilityId: "FAC-01",
-        quantity: 620
-      }),
-      new StockMovement({
-        movementId: "MOV-2403",
-        timestamp: isoTimestampOffset(-4, 5, 45),
-        movementType: "in",
-        batchNumber: "B-TOM-1017",
-        facilityId: "FAC-01",
-        quantity: 420
-      }),
-      new StockMovement({
-        movementId: "MOV-2402",
-        timestamp: isoTimestampOffset(-12, 7, 10),
-        movementType: "in",
-        batchNumber: "B-TOM-0228",
-        facilityId: "FAC-01",
-        quantity: 860
-      }),
-      new StockMovement({
-        movementId: "MOV-2401",
-        timestamp: isoTimestampOffset(-42, 9, 0),
-        movementType: "in",
-        batchNumber: "B-WHT-1102",
-        facilityId: "FAC-02",
-        quantity: 18
-      })
-    ];
-
-    return {
-      StorageFacility: facilities,
-      FoodProduct: products,
-      Batch: batches,
-      StockMovement: movements
-    };
-  }
+  var STORAGE_KEY = Core.STORAGE_KEY;
+  var LEGACY_STORAGE_KEY = Core.LEGACY_STORAGE_KEY;
 
   var state = null;
   var loadError = null;
+  var autoScanTimer = null;
   var ui = { productId: "PRD-01", batchNumber: "B-TOM-1017" };
 
   var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-  function isValidIsoDate(value) {
-    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-    var parts = value.split("-").map(Number);
-    var dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
-    return dt.getUTCFullYear() === parts[0] &&
-      dt.getUTCMonth() === parts[1] - 1 &&
-      dt.getUTCDate() === parts[2];
-  }
-
-  function normalizeLedgerShape(raw) {
-    if (!raw || typeof raw !== "object") return null;
-    var facilities = Array.isArray(raw.StorageFacility) ? raw.StorageFacility : raw.facilities;
-    var products = Array.isArray(raw.FoodProduct) ? raw.FoodProduct : raw.products;
-    var batches = Array.isArray(raw.Batch) ? raw.Batch : raw.batches;
-    var movements = Array.isArray(raw.StockMovement) ? raw.StockMovement : raw.movements;
-    if (!Array.isArray(facilities) || !facilities.length) return null;
-    if (!Array.isArray(products) || !products.length) return null;
-    if (!Array.isArray(batches) || !Array.isArray(movements)) return null;
-
-    var facilitiesOk = facilities.every(function (facility) {
-      return typeof facility.facilityId === "string" && facility.facilityId &&
-        typeof facility.name === "string" &&
-        typeof facility.address === "string" &&
-        typeof facility.totalCapacity === "number" && Number.isFinite(facility.totalCapacity) &&
-        typeof facility.facilityType === "string";
-    });
-    var productsOk = products.every(function (product) {
-      return typeof product.productId === "string" && product.productId &&
-        typeof product.name === "string" &&
-        typeof product.category === "string" &&
-        typeof product.unitType === "string" &&
-        typeof product.criticalStockThreshold === "number" && Number.isFinite(product.criticalStockThreshold);
-    });
-    var batchesOk = batches.every(function (batch) {
-      return typeof batch.batchNumber === "string" && batch.batchNumber &&
-        typeof batch.productId === "string" &&
-        typeof batch.facilityId === "string" &&
-        isValidIsoDate(batch.productionDate) &&
-        isValidIsoDate(batch.expirationDate) &&
-        typeof batch.quantity === "number" && Number.isFinite(batch.quantity) && batch.quantity >= 0 &&
-        typeof batch.optimalTemperature === "number" && Number.isFinite(batch.optimalTemperature);
-    });
-    var movementsOk = movements.every(function (movement) {
-      return typeof movement.movementId === "string" && movement.movementId &&
-        typeof movement.timestamp === "string" &&
-        (movement.movementType === "in" || movement.movementType === "out" || movement.movementType === "wasted") &&
-        typeof movement.batchNumber === "string" &&
-        typeof movement.facilityId === "string" &&
-        typeof movement.quantity === "number" && Number.isFinite(movement.quantity) && movement.quantity > 0;
-    });
-
-    if (!facilitiesOk || !productsOk || !batchesOk || !movementsOk) return null;
-
-    return {
-      StorageFacility: facilities.map(function (item) { return new StorageFacility(item); }),
-      FoodProduct: products.map(function (item) { return new FoodProduct(item); }),
-      Batch: batches.map(function (item) { return new Batch(item); }),
-      StockMovement: movements.map(function (item) { return new StockMovement(item); })
-    };
-  }
-
   function loadLedger() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return { state: buildSeedState(), error: null };
-      var parsed = JSON.parse(raw);
-      var normalized = normalizeLedgerShape(parsed);
-      if (!normalized) return { state: null, error: "The saved ledger has an unexpected shape." };
-      return { state: normalized, error: null };
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        var normalized = Core.normalizeLedgerShape(parsed);
+        if (!normalized) return { state: null, error: "The saved ledger has an unexpected shape." };
+        return { state: normalized, error: null };
+      }
+
+      var legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacyRaw) {
+        var legacyParsed = JSON.parse(legacyRaw);
+        var migrated = Core.migrateSprint1ToSprint2(legacyParsed);
+        if (migrated) {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+          } catch (e) {
+            // Ignore write errors in restricted contexts.
+          }
+          return { state: migrated, error: null };
+        }
+      }
+
+      return { state: Core.buildSeedState(), error: null };
     } catch (err) {
       return { state: null, error: "The saved ledger could not be read." };
     }
@@ -272,29 +55,6 @@
     }
   }
 
-  function byId(list, key, id) {
-    for (var i = 0; i < list.length; i += 1) {
-      if (list[i][key] === id) return list[i];
-    }
-    return null;
-  }
-
-  function productById(productId) {
-    return state ? byId(state.FoodProduct, "productId", productId) : null;
-  }
-
-  function facilityById(facilityId) {
-    return state ? byId(state.StorageFacility, "facilityId", facilityId) : null;
-  }
-
-  function roundQty(value) {
-    return Math.round(value * 1000) / 1000;
-  }
-
-  function formatNumber(value) {
-    return Number(value).toLocaleString("en-GB", { maximumFractionDigits: 3 });
-  }
-
   function formatDate(iso) {
     var parts = iso.split("-");
     var month = MONTHS[Number(parts[1]) - 1] || parts[1];
@@ -302,6 +62,7 @@
   }
 
   function formatTimestamp(iso) {
+    if (!iso) return "pending";
     var date = new Date(iso);
     if (Number.isNaN(date.getTime())) return iso;
     return new Intl.DateTimeFormat("en-GB", {
@@ -313,110 +74,11 @@
     }).format(date);
   }
 
-  function withUnit(amount, unit) {
-    return formatNumber(amount) + "\u00a0" + unit;
-  }
-
-  function shelfLifeDays(expirationDate) {
-    var now = new Date();
-    var start = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-    var parts = expirationDate.split("-").map(Number);
-    var exp = Date.UTC(parts[0], parts[1] - 1, parts[2]);
-    return Math.round((exp - start) / 86400000);
-  }
-
   function daysLabel(days) {
     if (days < 0) return "Expired (" + Math.abs(days) + "\u00a0d ago)";
     if (days === 0) return "Today";
     if (days === 1) return "1\u00a0day";
     return days + "\u00a0days";
-  }
-
-  function occupiedCapacity(facilityId) {
-    return roundQty(state.Batch.reduce(function (sum, batch) {
-      return batch.facilityId === facilityId ? sum + batch.quantity : sum;
-    }, 0));
-  }
-
-  function freeCapacity(facilityId) {
-    var facility = facilityById(facilityId);
-    if (!facility) return 0;
-    return roundQty(Math.max(0, facility.totalCapacity - occupiedCapacity(facilityId)));
-  }
-
-  function activeBatches() {
-    return state.Batch
-      .filter(function (batch) { return batch.quantity > 0; })
-      .slice()
-      .sort(function (a, b) {
-        if (a.expirationDate < b.expirationDate) return -1;
-        if (a.expirationDate > b.expirationDate) return 1;
-        if (a.batchNumber < b.batchNumber) return -1;
-        if (a.batchNumber > b.batchNumber) return 1;
-        return 0;
-      });
-  }
-
-  function getFefoBatchesForProduct(productId) {
-    return activeBatches().filter(function (batch) {
-      return batch.productId === productId;
-    });
-  }
-
-  function fefoBatchNumber(productId) {
-    var match = getFefoBatchesForProduct(productId)[0];
-    return match ? match.batchNumber : null;
-  }
-
-  function fefoPrioritySet() {
-    var seen = {};
-    var ids = {};
-    activeBatches().forEach(function (batch) {
-      if (seen[batch.productId]) return;
-      seen[batch.productId] = true;
-      ids[batch.batchNumber] = true;
-    });
-    return ids;
-  }
-
-  function productTotal(productId) {
-    return roundQty(state.Batch.reduce(function (sum, batch) {
-      return batch.productId === productId ? sum + batch.quantity : sum;
-    }, 0));
-  }
-
-  function criticalProducts() {
-    if (!state) return [];
-    return state.FoodProduct.filter(function (product) {
-      return productTotal(product.productId) < product.criticalStockThreshold;
-    });
-  }
-
-  function auditMovements() {
-    return state.StockMovement
-      .filter(function (movement) {
-        return movement.movementType === "in" || movement.movementType === "out";
-      })
-      .slice()
-      .sort(function (a, b) {
-        var ta = Date.parse(a.timestamp);
-        var tb = Date.parse(b.timestamp);
-        if (Number.isFinite(ta) && Number.isFinite(tb) && ta !== tb) {
-          return tb - ta;
-        }
-        if (a.timestamp !== b.timestamp) return a.timestamp < b.timestamp ? 1 : -1;
-        return a.movementId < b.movementId ? 1 : -1;
-      });
-  }
-
-  function nextMovementId() {
-    var max = 2400;
-    state.StockMovement.forEach(function (movement) {
-      var digits = movement.movementId.replace(/\D/g, "");
-      var num = Number(digits);
-      if (Number.isFinite(num) && num > max) max = num;
-    });
-    return "MOV-" + String(max + 1).padStart(4, "0");
   }
 
   function readNumber(value) {
@@ -466,6 +128,8 @@
       var fieldset = document.getElementById(id);
       if (fieldset) fieldset.disabled = !enabled;
     });
+    var scanBtn = document.getElementById("agent-scan-btn");
+    if (scanBtn) scanBtn.disabled = !enabled;
   }
 
   function setAlert(id, message) {
@@ -516,10 +180,10 @@
         opt.textContent = product.productId + " \u00b7 " + product.name;
         select.append(opt);
       });
-      if (productById(previous)) select.value = previous;
+      if (Core.productById(state, previous)) select.value = previous;
     });
 
-    if (disProduct && productById(ui.productId)) {
+    if (disProduct && Core.productById(state, ui.productId)) {
       disProduct.value = ui.productId;
     }
 
@@ -529,11 +193,184 @@
       state.StorageFacility.forEach(function (facility) {
         var opt = document.createElement("option");
         opt.value = facility.facilityId;
-        opt.textContent = facility.facilityId + " \u00b7 " + facility.name;
+        opt.textContent = facility.facilityId + " \u00b7 " + facility.name + " (" + Core.getFacilityUnit(facility) + ")";
         regFacility.append(opt);
       });
-      if (facilityById(prevFac)) regFacility.value = prevFac;
+      if (Core.facilityById(state, prevFac)) regFacility.value = prevFac;
     }
+  }
+
+  function renderCommandCenter() {
+    var pendingList = document.getElementById("cc-pending-list");
+    var emptyEl = document.getElementById("cc-empty");
+    var historyWrap = document.getElementById("cc-history-wrap");
+    var historyList = document.getElementById("cc-history-list");
+    var statusBadge = document.getElementById("agent-status-badge");
+    var lastScan = document.getElementById("agent-last-scan");
+    if (!pendingList || !emptyEl) return;
+
+    pendingList.replaceChildren();
+    if (historyList) historyList.replaceChildren();
+
+    if (!state) {
+      emptyEl.hidden = false;
+      if (historyWrap) historyWrap.hidden = true;
+      return;
+    }
+
+    var agent = state.FreshnessAgent;
+    if (statusBadge && agent) {
+      statusBadge.textContent = agent.agentId + " \u00b7 " + agent.modelVersion + " \u00b7 " + agent.operationalStatus;
+    }
+    if (lastScan && agent) {
+      lastScan.textContent = "Last scan: " + formatTimestamp(agent.lastAnalysisTimestamp);
+    }
+
+    var actions = Array.isArray(state.AgentAction) ? state.AgentAction : [];
+    var pending = actions
+      .filter(function (a) { return a.approvalStatus === "pending"; })
+      .slice()
+      .sort(function (a, b) { return b.riskScore - a.riskScore; });
+
+    if (!pending.length) {
+      emptyEl.hidden = false;
+    } else {
+      emptyEl.hidden = true;
+      pending.forEach(function (action) {
+        var batch = Core.byId(state.Batch, "batchNumber", action.batchNumber);
+        var product = batch ? Core.productById(state, batch.productId) : null;
+        var facility = batch ? Core.facilityById(state, batch.facilityId) : null;
+
+        var card = el("article", "cc-card urgency-" + action.urgencyLevel);
+        var top = el("div", "cc-card-top");
+        top.append(
+          el("span", "cc-urgency cc-urgency-" + action.urgencyLevel, action.urgencyLevel.toUpperCase()),
+          el("span", "cc-risk", "Risk " + action.riskScore + "/100 \u00b7 " + action.actionId)
+        );
+
+        var title = el("p", "cc-card-title", action.actionType);
+        var metaText = action.batchNumber +
+          (product ? " \u00b7 " + product.name : "") +
+          (batch && product ? " (" + Core.withUnit(batch.quantity, product.unitType) + ")" : "") +
+          (facility ? " \u00b7 " + facility.name : "");
+        var meta = el("p", "cc-card-meta", metaText);
+
+        var rec = el("p", "cc-rec", action.recommendation);
+
+        var details = document.createElement("details");
+        details.className = "cc-reasoning";
+        var summary = el("summary", "", "Agent reasoning");
+        var reasonText = el("p", "", action.reasoning);
+        details.append(summary, reasonText);
+
+        var btnRow = el("div", "cc-actions");
+        var approveBtn = el("button", "btn btn-primary", "Approve");
+        approveBtn.type = "button";
+        approveBtn.dataset.actionId = action.actionId;
+        approveBtn.dataset.decision = "approve";
+
+        var rejectBtn = el("button", "btn btn-ghost", "Reject");
+        rejectBtn.type = "button";
+        rejectBtn.dataset.actionId = action.actionId;
+        rejectBtn.dataset.decision = "reject";
+
+        btnRow.append(approveBtn, rejectBtn);
+        card.append(top, title, meta, rec, details, btnRow);
+        pendingList.append(card);
+      });
+    }
+
+    var history = actions.filter(function (a) { return a.approvalStatus !== "pending"; });
+    if (historyWrap && historyList) {
+      if (!history.length) {
+        historyWrap.hidden = true;
+      } else {
+        historyWrap.hidden = false;
+        history.forEach(function (action) {
+          var row = el("div", "cc-history-row");
+          var info = el("div", "cc-history-info");
+          info.append(
+            el("span", "cc-status-pill cc-status-" + action.approvalStatus, action.approvalStatus),
+            el("strong", "", action.batchNumber),
+            el("span", "", action.actionType + " (" + action.actionId + ")")
+          );
+          row.append(info);
+          if (action.approvalStatus === "approved" || action.approvalStatus === "rejected") {
+            var undoBtn = el("button", "btn btn-ghost", "Undo");
+            undoBtn.type = "button";
+            undoBtn.dataset.actionId = action.actionId;
+            undoBtn.dataset.decision = "undo";
+            row.append(undoBtn);
+          }
+          historyList.append(row);
+        });
+      }
+    }
+  }
+
+  function renderSensors() {
+    var grid = document.getElementById("sensor-grid");
+    if (!grid || !state) return;
+    grid.replaceChildren();
+    var stations = Array.isArray(state.SensorStation) ? state.SensorStation : [];
+    stations.forEach(function (station) {
+      var facility = Core.facilityById(state, station.facilityId);
+      var card = el("article", "sensor-card");
+
+      var head = el("div", "sensor-head");
+      head.append(
+        el("span", "sensor-id", station.stationId),
+        el("span", "sensor-facility", facility ? facility.name : station.facilityId)
+      );
+
+      var readings = el("div", "sensor-readings");
+      var tempMetric = el("div", "sensor-metric", station.currentTemperature + " °C");
+      tempMetric.append(el("span", "sensor-metric-label", "Temperature"));
+      var humMetric = el("div", "sensor-metric", station.currentHumidity + " %");
+      humMetric.append(el("span", "sensor-metric-label", "Humidity"));
+      readings.append(tempMetric, humMetric);
+
+      var timeEl = el("p", "sensor-time", "Measured: " + formatTimestamp(station.lastMeasurementTime));
+
+      var form = document.createElement("form");
+      form.className = "sensor-form";
+      form.dataset.stationId = station.stationId;
+
+      var tempField = el("div", "field");
+      var tempLabel = document.createElement("label");
+      tempLabel.setAttribute("for", "sns-temp-" + station.stationId);
+      tempLabel.textContent = "Temp (°C)";
+      var tempInput = document.createElement("input");
+      tempInput.className = "input";
+      tempInput.id = "sns-temp-" + station.stationId;
+      tempInput.name = "temperature";
+      tempInput.type = "number";
+      tempInput.step = "0.1";
+      tempInput.value = String(station.currentTemperature);
+      tempField.append(tempLabel, tempInput);
+
+      var humField = el("div", "field");
+      var humLabel = document.createElement("label");
+      humLabel.setAttribute("for", "sns-hum-" + station.stationId);
+      humLabel.textContent = "Humidity (%)";
+      var humInput = document.createElement("input");
+      humInput.className = "input";
+      humInput.id = "sns-hum-" + station.stationId;
+      humInput.name = "humidity";
+      humInput.type = "number";
+      humInput.step = "1";
+      humInput.min = "0";
+      humInput.max = "100";
+      humInput.value = String(station.currentHumidity);
+      humField.append(humLabel, humInput);
+
+      var submitBtn = el("button", "btn btn-ghost", "Update & Scan");
+      submitBtn.type = "submit";
+
+      form.append(tempField, humField, submitBtn);
+      card.append(head, readings, timeEl, form);
+      grid.append(card);
+    });
   }
 
   function renderPlates() {
@@ -541,8 +378,9 @@
     if (!container || !state) return;
     container.replaceChildren();
     state.StorageFacility.forEach(function (facility) {
-      var free = freeCapacity(facility.facilityId);
-      var used = occupiedCapacity(facility.facilityId);
+      var free = Core.freeCapacity(state, facility.facilityId);
+      var used = Core.occupiedCapacity(state, facility.facilityId);
+      var unit = Core.getFacilityUnit(facility);
       var pct = facility.totalCapacity > 0
         ? Math.min(100, Math.max(0, Math.round((used / facility.totalCapacity) * 100)))
         : 0;
@@ -552,10 +390,14 @@
       nameLine.append(el("span", "plate-id", facility.facilityId), document.createTextNode(" " + facility.name));
 
       var figLine = el("p", "plate-figure");
-      var fig = el("span", "figure", formatNumber(free));
+      var fig = el("span", "figure", Core.formatNumber(free));
       fig.id = "free-" + facility.facilityId;
-      var unit = el("span", "plate-unit", "free of " + formatNumber(facility.totalCapacity) + " (" + formatNumber(used) + " used)");
-      figLine.append(fig, unit);
+      var unitText = el(
+        "span",
+        "plate-unit",
+        unit + " free of " + Core.formatNumber(facility.totalCapacity) + " (" + Core.formatNumber(used) + " used)"
+      );
+      figLine.append(fig, unitText);
 
       var meta = el("p", "plate-meta", facility.facilityType + " \u00b7 " + facility.address);
 
@@ -575,7 +417,7 @@
     if (!strip || !state) return;
     strip.replaceChildren();
     state.FoodProduct.forEach(function (product) {
-      var total = productTotal(product.productId);
+      var total = Core.productTotal(state, product.productId);
       var isCritical = total < product.criticalStockThreshold;
 
       var card = el("div", isCritical ? "product-card is-critical" : "product-card");
@@ -588,7 +430,7 @@
       var qty = el(
         "p",
         "product-card-qty",
-        withUnit(total, product.unitType) + " total \u00b7 threshold " + withUnit(product.criticalStockThreshold, product.unitType)
+        Core.withUnit(total, product.unitType) + " total \u00b7 threshold " + Core.withUnit(product.criticalStockThreshold, product.unitType)
       );
 
       card.append(top, name, qty);
@@ -601,20 +443,20 @@
     var list = document.getElementById("critical-list");
     if (!banner || !list) return;
     list.replaceChildren();
-    var products = criticalProducts();
+    var products = Core.criticalProducts(state);
     if (!products.length) {
       banner.hidden = true;
       syncNavHeight();
       return;
     }
     products.forEach(function (product) {
-      var remaining = productTotal(product.productId);
+      var remaining = Core.productTotal(state, product.productId);
       var line = el("p", "critical-line");
       var badgeNode = el("span", "critical-badge", "Critical Stock Alert");
       var text = document.createTextNode(
         product.name + " (" + product.productId + ") fell below threshold: " +
-        withUnit(remaining, product.unitType) + " remaining vs " +
-        withUnit(product.criticalStockThreshold, product.unitType) + " threshold."
+        Core.withUnit(remaining, product.unitType) + " remaining vs " +
+        Core.withUnit(product.criticalStockThreshold, product.unitType) + " threshold."
       );
       line.append(badgeNode, text);
       list.append(line);
@@ -634,22 +476,24 @@
       if (error) error.textContent = loadError + " Restore the sample stock to continue.";
       return;
     }
-    var rows = activeBatches();
+    var rows = Core.activeBatches(state);
     if (!rows.length) {
       showOnly("batch", "empty");
       return;
     }
     var body = document.getElementById("batch-tbody");
-    var priority = fefoPrioritySet();
+    var priority = Core.fefoPrioritySet(state);
     body.replaceChildren();
     rows.forEach(function (batch) {
-      var product = productById(batch.productId);
-      var facility = facilityById(batch.facilityId);
-      var days = shelfLifeDays(batch.expirationDate);
+      var product = Core.productById(state, batch.productId);
+      var facility = Core.facilityById(state, batch.facilityId);
+      var days = Core.shelfLifeDays(batch.expirationDate);
       var tr = document.createElement("tr");
       tr.dataset.batch = batch.batchNumber;
       tr.dataset.product = batch.productId;
-      if (days <= 5) {
+      if (days < 0) {
+        tr.className = "is-expired";
+      } else if (days <= 5) {
         tr.className = "is-soon";
         tr.dataset.soon = "true";
       }
@@ -663,6 +507,19 @@
       expTime.dateTime = batch.expirationDate;
       expTime.textContent = formatDate(batch.expirationDate);
 
+      var statusWrap = document.createElement("span");
+      if (days < 0) {
+        statusWrap.append(el("span", "badge", "Expired — Dispose"));
+      } else if (priority[batch.batchNumber]) {
+        statusWrap.append(badge());
+      }
+      if (typeof batch.discountPercent === "number") {
+        statusWrap.append(el("span", "badge-discount", "-" + batch.discountPercent + "% Sale"));
+      }
+      if (batch.routingStatus) {
+        statusWrap.append(el("span", "badge-discount", batch.routingStatus));
+      }
+
       tr.append(
         cell("Batch Number", batch.batchNumber),
         cell("Product", product ? product.name : batch.productId),
@@ -670,9 +527,9 @@
         cell("Produced", prodTime),
         cell("Expires", expTime),
         cell("Shelf Life", daysLabel(days), "num", "days"),
-        cell("Quantity", product ? withUnit(batch.quantity, product.unitType) : formatNumber(batch.quantity), "num"),
+        cell("Quantity", product ? Core.withUnit(batch.quantity, product.unitType) : Core.formatNumber(batch.quantity), "num"),
         cell("Opt. Temp", batch.optimalTemperature + "\u00a0°C", "num"),
-        cell("FEFO Status", priority[batch.batchNumber] ? badge() : "")
+        cell("FEFO Status", statusWrap)
       );
       body.append(tr);
     });
@@ -686,7 +543,7 @@
       if (error) error.textContent = "The audit log waits until the ledger is restored.";
       return;
     }
-    var rows = auditMovements();
+    var rows = Core.auditMovements(state);
     if (!rows.length) {
       showOnly("audit", "empty");
       return;
@@ -694,18 +551,19 @@
     var body = document.getElementById("audit-tbody");
     body.replaceChildren();
     rows.forEach(function (movement) {
-      var batch = byId(state.Batch, "batchNumber", movement.batchNumber);
-      var product = batch ? productById(batch.productId) : null;
-      var facility = facilityById(movement.facilityId);
+      var batch = Core.byId(state.Batch, "batchNumber", movement.batchNumber);
+      var product = batch ? Core.productById(state, batch.productId) : null;
+      var facility = Core.facilityById(state, movement.facilityId);
       var tr = document.createElement("tr");
       var time = document.createElement("time");
       time.dateTime = movement.timestamp;
       time.textContent = formatTimestamp(movement.timestamp);
-      var typeBadge = el(
-        "span",
-        "move-type " + (movement.movementType === "in" ? "move-in" : "move-out"),
-        movement.movementType
-      );
+
+      var typeClass = "move-out";
+      if (movement.movementType === "in") typeClass = "move-in";
+      else if (movement.movementType === "wasted") typeClass = "move-wasted";
+
+      var typeBadge = el("span", "move-type " + typeClass, movement.movementType);
 
       tr.append(
         cell("Movement ID", movement.movementId),
@@ -714,7 +572,7 @@
         cell("Product", product ? product.name : "—"),
         cell("Batch Number", movement.batchNumber),
         cell("Facility", facility ? facility.name : movement.facilityId),
-        cell("Quantity", product ? withUnit(movement.quantity, product.unitType) : formatNumber(movement.quantity), "num")
+        cell("Quantity", product ? Core.withUnit(movement.quantity, product.unitType) : Core.formatNumber(movement.quantity), "num")
       );
       body.append(tr);
     });
@@ -729,12 +587,12 @@
       host.append(el("p", "hint", "Lots appear when the ledger is restored."));
       return;
     }
-    var product = productById(ui.productId);
-    var rows = getFefoBatchesForProduct(ui.productId);
+    var product = Core.productById(state, ui.productId);
+    var rows = Core.getFefoBatchesForProduct(state, ui.productId);
     if (!rows.length) {
       ui.batchNumber = null;
       host.append(el("p", "hint", product
-        ? "No active batch of " + product.name + ". Register a batch before dispatch."
+        ? "No non-expired active batch of " + product.name + ". Register a batch before dispatch."
         : "Choose a FoodProduct."));
       updateDispatchHint();
       return;
@@ -743,8 +601,8 @@
       ui.batchNumber = rows[0].batchNumber;
     }
     rows.forEach(function (batch, index) {
-      var facility = facilityById(batch.facilityId);
-      var days = shelfLifeDays(batch.expirationDate);
+      var facility = Core.facilityById(state, batch.facilityId);
+      var days = Core.shelfLifeDays(batch.expirationDate);
       var label = document.createElement("label");
       label.className = "lot";
       var input = document.createElement("input");
@@ -755,7 +613,7 @@
       var copy = document.createElement("span");
       copy.append(el("span", "lot-id", batch.batchNumber));
       copy.append(el("span", "lot-meta", "Expires " + formatDate(batch.expirationDate) + " (" + daysLabel(days) + ")"));
-      copy.append(el("span", "lot-meta", (product ? withUnit(batch.quantity, product.unitType) : formatNumber(batch.quantity)) +
+      copy.append(el("span", "lot-meta", (product ? Core.withUnit(batch.quantity, product.unitType) : Core.formatNumber(batch.quantity)) +
         " at " + (facility ? facility.name : batch.facilityId)));
       if (index === 0) copy.append(badge());
       label.append(input, copy);
@@ -765,28 +623,28 @@
   }
 
   function updateDispatchHint() {
-    var product = state ? productById(ui.productId) : null;
+    var product = state ? Core.productById(state, ui.productId) : null;
     var select = document.getElementById("dis-product");
     if (select && product && select.value !== ui.productId) select.value = ui.productId;
     if (!state || !product) {
-      hint("dis-product-hint", "Active batches of this FoodProduct, earliest expiration first.", false);
+      hint("dis-product-hint", "Active non-expired batches of this FoodProduct, earliest expiration first.", false);
       hint("dis-qty-hint", "Enter the quantity to dispatch from the selected batch.", false);
       return;
     }
     hint("dis-product-hint", product.category + ", sorted earliest expiration first.", false);
-    var batch = ui.batchNumber ? byId(state.Batch, "batchNumber", ui.batchNumber) : null;
-    if (!batch || batch.quantity <= 0 || batch.productId !== ui.productId) {
-      hint("dis-qty-hint", "No active batch available to dispatch.", false);
+    var batch = ui.batchNumber ? Core.byId(state.Batch, "batchNumber", ui.batchNumber) : null;
+    if (!batch || batch.quantity <= 0 || batch.productId !== ui.productId || Core.shelfLifeDays(batch.expirationDate) < 0) {
+      hint("dis-qty-hint", "No active non-expired batch available to dispatch.", false);
       return;
     }
-    hint("dis-qty-hint", "Up to " + withUnit(batch.quantity, product.unitType) + " available in " + batch.batchNumber + ".", false);
+    hint("dis-qty-hint", "Up to " + Core.withUnit(batch.quantity, product.unitType) + " available in " + batch.batchNumber + ".", false);
   }
 
   function updateRegisterHints() {
     var productSelect = document.getElementById("reg-product");
     var facilitySelect = document.getElementById("reg-facility");
-    var product = productSelect ? productById(productSelect.value) : null;
-    var facility = facilitySelect ? facilityById(facilitySelect.value) : null;
+    var product = productSelect && state ? Core.productById(state, productSelect.value) : null;
+    var facility = facilitySelect && state ? Core.facilityById(state, facilitySelect.value) : null;
     if (product) {
       hint("reg-product-hint", product.category + ", unitType " + product.unitType + ".", false);
       hint("reg-qty-hint", "Greater than 0, in " + product.unitType + ".", false);
@@ -794,7 +652,9 @@
     if (facility && state) {
       hint(
         "reg-facility-hint",
-        facility.facilityType + ". " + formatNumber(freeCapacity(facility.facilityId)) + " free of " + formatNumber(facility.totalCapacity) + ".",
+        facility.facilityType + " (" + Core.getFacilityUnit(facility) + "). " +
+          Core.formatNumber(Core.freeCapacity(state, facility.facilityId)) + " free of " +
+          Core.formatNumber(facility.totalCapacity) + ".",
         false
       );
     } else if (facility) {
@@ -808,10 +668,12 @@
 
   function render() {
     syncSelectOptions();
+    renderCommandCenter();
     renderPlates();
     renderProductStrip();
     renderCritical();
     renderBatches();
+    renderSensors();
     renderAudit();
     renderDispatchLots();
     updateRegisterHints();
@@ -835,18 +697,18 @@
     try {
       var params = new URLSearchParams(window.location.search);
       var product = params.get("product");
-      if (product && productById(product)) ui.productId = product;
+      if (product && Core.productById(state, product)) ui.productId = product;
       var batch = params.get("batch");
-      var fefo = state ? fefoBatchNumber(ui.productId) : "B-TOM-1017";
+      var fefo = state ? Core.fefoBatchNumber(state, ui.productId) : "B-TOM-1017";
       if (batch && state && state.Batch.some(function (item) {
-        return item.batchNumber === batch && item.productId === ui.productId && item.quantity > 0;
+        return item.batchNumber === batch && item.productId === ui.productId && item.quantity > 0 && Core.shelfLifeDays(item.expirationDate) >= 0;
       })) {
         ui.batchNumber = batch;
       } else {
         ui.batchNumber = fefo;
       }
     } catch (err) {
-      ui.batchNumber = state ? fefoBatchNumber(ui.productId) : null;
+      ui.batchNumber = state ? Core.fefoBatchNumber(state, ui.productId) : null;
     }
   }
 
@@ -876,145 +738,6 @@
     return first;
   }
 
-  function validateRegister(data) {
-    var errors = [];
-    var product = productById(data.productId);
-    var facility = facilityById(data.facilityId);
-    if (!product) errors.push({ id: "reg-product", hint: "reg-product-hint", message: "Choose a FoodProduct from the list." });
-    if (!facility) errors.push({ id: "reg-facility", hint: "reg-facility-hint", message: "Choose a StorageFacility from the list." });
-
-    if (!data.batchNumber) {
-      errors.push({ id: "reg-batch", hint: "reg-batch-hint", message: "Enter a unique batchNumber." });
-    } else if (state.Batch.some(function (batch) {
-      return batch.batchNumber.toLowerCase() === data.batchNumber.toLowerCase();
-    })) {
-      errors.push({
-        id: "reg-batch",
-        hint: "reg-batch-hint",
-        message: "Batch number \"" + data.batchNumber + "\" already exists. batchNumber must be unique."
-      });
-    }
-
-    if (data.quantity == null || data.quantity <= 0) {
-      errors.push({ id: "reg-qty", hint: "reg-qty-hint", message: "Quantity must be greater than 0." });
-    } else if (facility && data.quantity - freeCapacity(facility.facilityId) > 1e-6) {
-      errors.push({
-        id: "reg-qty",
-        hint: "reg-qty-hint",
-        message: "Quantity " + formatNumber(data.quantity) + " exceeds the " + formatNumber(freeCapacity(facility.facilityId)) + " remaining capacity at " + facility.name + "."
-      });
-    }
-
-    if (!isValidIsoDate(data.productionDate)) {
-      errors.push({ id: "reg-prod-date", hint: "reg-prod-date-hint", message: "Enter a valid productionDate." });
-    }
-    if (!isValidIsoDate(data.expirationDate)) {
-      errors.push({ id: "reg-exp-date", hint: "reg-exp-date-hint", message: "Enter a valid expirationDate." });
-    } else if (isValidIsoDate(data.productionDate) && data.expirationDate <= data.productionDate) {
-      errors.push({
-        id: "reg-exp-date",
-        hint: "reg-exp-date-hint",
-        message: "expirationDate must be strictly later than productionDate."
-      });
-    }
-
-    if (data.optimalTemperature == null) {
-      errors.push({ id: "reg-temp", hint: "reg-temp-hint", message: "Enter an optimalTemperature in °C." });
-    }
-    return errors;
-  }
-
-  function registerBatch(data) {
-    var batch = new Batch({
-      batchNumber: data.batchNumber,
-      productId: data.productId,
-      facilityId: data.facilityId,
-      productionDate: data.productionDate,
-      expirationDate: data.expirationDate,
-      quantity: roundQty(data.quantity),
-      optimalTemperature: data.optimalTemperature
-    });
-    var movement = new StockMovement({
-      movementId: nextMovementId(),
-      timestamp: new Date().toISOString(),
-      movementType: "in",
-      batchNumber: batch.batchNumber,
-      facilityId: batch.facilityId,
-      quantity: batch.quantity
-    });
-    state.Batch.push(batch);
-    state.StockMovement.unshift(movement);
-    var kept = persist();
-    if (batch.productId === ui.productId) {
-      ui.batchNumber = fefoBatchNumber(ui.productId);
-    }
-    render();
-    syncUrl();
-    var sentence = "Batch " + batch.batchNumber + " registered. Inbound StockMovement " + movement.movementId + " (\"in\") recorded.";
-    setStatus("register-status", kept ? sentence : sentence + " Storage unavailable in this browser.", false);
-  }
-
-  function validateDispatch(data) {
-    var errors = [];
-    var product = productById(data.productId);
-    if (!product) errors.push({ id: "dis-product", hint: "dis-product-hint", message: "Choose a FoodProduct from the list." });
-    var batch = data.batchNumber ? byId(state.Batch, "batchNumber", data.batchNumber) : null;
-    if (!batch || batch.productId !== data.productId || batch.quantity <= 0) {
-      errors.push({
-        id: "dis-qty",
-        hint: "dis-qty-hint",
-        message: product ? "No active batch of " + product.name + " is available to dispatch." : "Select an active batch."
-      });
-    }
-    if (data.quantity == null || data.quantity <= 0) {
-      errors.push({ id: "dis-qty", hint: "dis-qty-hint", message: "Enter a dispatch quantity greater than 0." });
-    } else if (batch && batch.quantity > 0 && data.quantity - batch.quantity > 1e-6) {
-      errors.push({
-        id: "dis-qty",
-        hint: "dis-qty-hint",
-        message: "Cannot dispatch " + (product ? withUnit(data.quantity, product.unitType) : formatNumber(data.quantity)) +
-          ": exceeds " + (product ? withUnit(batch.quantity, product.unitType) : formatNumber(batch.quantity)) + " available in " + batch.batchNumber + "."
-      });
-    }
-    return errors;
-  }
-
-  function dispatchFromBatch(data) {
-    var batch = byId(state.Batch, "batchNumber", data.batchNumber);
-    var product = productById(batch.productId);
-    var dispatchQty = roundQty(data.quantity);
-    var movement = new StockMovement({
-      movementId: nextMovementId(),
-      timestamp: new Date().toISOString(),
-      movementType: "out",
-      batchNumber: batch.batchNumber,
-      facilityId: batch.facilityId,
-      quantity: dispatchQty
-    });
-    batch.quantity = roundQty(batch.quantity - dispatchQty);
-    if (batch.quantity < 0.0005) batch.quantity = 0;
-    state.StockMovement.unshift(movement);
-    var kept = persist();
-    ui.batchNumber = fefoBatchNumber(ui.productId);
-    render();
-    syncUrl();
-
-    var left = product ? withUnit(batch.quantity, product.unitType) : formatNumber(batch.quantity);
-    var totalRemaining = product ? productTotal(product.productId) : 0;
-    var isCritical = product ? totalRemaining < product.criticalStockThreshold : false;
-    var sentence = withUnit(dispatchQty, product ? product.unitType : "") + " dispatched from " + batch.batchNumber +
-      ". Outbound StockMovement " + movement.movementId + " (\"out\") logged. " + left + " remains in batch.";
-    if (isCritical && product) {
-      sentence += " CRITICAL STOCK ALERT: " + product.name + " total stock is now " +
-        withUnit(totalRemaining, product.unitType) + " (below " +
-        withUnit(product.criticalStockThreshold, product.unitType) + " threshold).";
-    }
-    if (!kept) sentence += " Storage unavailable in this browser.";
-    setStatus("dispatch-status", sentence, isCritical);
-    document.getElementById("dis-qty").value = "";
-    updateDispatchHint();
-  }
-
   function regionMode(mode) {
     showOnly("batch", mode);
     showOnly("audit", mode);
@@ -1025,9 +748,9 @@
     regionMode("loading");
     setFormsEnabled(false);
     window.setTimeout(function () {
-      state = buildSeedState();
+      state = Core.buildSeedState();
       ui.productId = "PRD-01";
-      ui.batchNumber = fefoBatchNumber("PRD-01");
+      ui.batchNumber = Core.fefoBatchNumber(state, "PRD-01");
       persist();
       var panel = document.getElementById("restore-panel");
       if (panel) panel.hidden = true;
@@ -1037,6 +760,8 @@
       setAlert("dispatch-alert", "");
       setStatus("register-status", "", false);
       setStatus("dispatch-status", "", false);
+      setStatus("cc-status", "", false);
+      setStatus("sensor-status", "", false);
       setStatus("restore-status", "Sample ledger restored.", false);
     }, 220);
   }
@@ -1056,14 +781,22 @@
       expirationDate: form.expirationDate.value,
       optimalTemperature: readNumber(form.optimalTemperature.value)
     };
-    var errors = validateRegister(data);
-    if (errors.length) {
-      setAlert("register-alert", errors.map(function (e) { return e.message; }).join(" "));
-      var first = applyFieldErrors(errors);
+    var result = Core.registerBatch(state, data);
+    if (!result.ok) {
+      setAlert("register-alert", result.errors.map(function (e) { return e.message; }).join(" "));
+      var first = applyFieldErrors(result.errors);
       if (first) first.focus();
       return;
     }
-    registerBatch(data);
+    Core.analyzeBatches(state);
+    var kept = persist();
+    if (result.batch.productId === ui.productId) {
+      ui.batchNumber = Core.fefoBatchNumber(state, ui.productId);
+    }
+    render();
+    syncUrl();
+    var sentence = "Batch " + result.batch.batchNumber + " registered. Inbound StockMovement " + result.movement.movementId + " (\"in\") recorded.";
+    setStatus("register-status", kept ? sentence : sentence + " Storage unavailable in this browser.", false);
     form.batchNumber.value = "";
     form.quantity.value = "";
     form.productionDate.value = "";
@@ -1084,19 +817,113 @@
       batchNumber: selected ? selected.value : ui.batchNumber,
       quantity: readNumber(form.quantity.value)
     };
-    var errors = validateDispatch(data);
-    if (errors.length) {
-      setAlert("dispatch-alert", errors[0].message);
-      var first = applyFieldErrors(errors);
+    var result = Core.dispatchFromBatch(state, data);
+    if (!result.ok) {
+      setAlert("dispatch-alert", result.errors[0].message);
+      var first = applyFieldErrors(result.errors);
       if (first) first.focus();
       return;
     }
-    ui.batchNumber = data.batchNumber;
-    dispatchFromBatch(data);
+    ui.batchNumber = Core.fefoBatchNumber(state, ui.productId);
+    var kept = persist();
+    render();
+    syncUrl();
+
+    var product = Core.productById(state, result.batch.productId);
+    var left = product ? Core.withUnit(result.batch.quantity, product.unitType) : Core.formatNumber(result.batch.quantity);
+    var sentence = Core.withUnit(result.movement.quantity, product ? product.unitType : "") +
+      " dispatched from " + result.batch.batchNumber +
+      ". Outbound StockMovement " + result.movement.movementId + " (\"out\") logged. " + left + " remains in batch.";
+    if (result.isCritical && product) {
+      sentence += " CRITICAL STOCK ALERT: " + product.name + " total stock is now " +
+        Core.withUnit(result.totalRemaining, product.unitType) + " (below " +
+        Core.withUnit(product.criticalStockThreshold, product.unitType) + " threshold).";
+    }
+    if (!kept) sentence += " Storage unavailable in this browser.";
+    setStatus("dispatch-status", sentence, result.isCritical);
+    document.getElementById("dis-qty").value = "";
+    updateDispatchHint();
+  }
+
+  function runAgentScan(sourceLabel) {
+    if (!state) return;
+    var added = Core.analyzeBatches(state);
+    persist();
+    render();
+    var msg = (sourceLabel || "Manual scan") + " complete: " +
+      (added.length ? added.length + " new risk action(s) flagged." : "no new risk actions.");
+    setStatus("cc-status", msg, added.length > 0);
+  }
+
+  function onCommandCenterClick(event) {
+    var btn = event.target.closest("button[data-action-id]");
+    if (!btn || !state) return;
+    var actionId = btn.dataset.actionId;
+    var decision = btn.dataset.decision;
+
+    if (decision === "approve") {
+      var resA = Core.approveAgentAction(state, actionId);
+      if (resA.ok) {
+        persist();
+        render();
+        setStatus("cc-status", "Approved " + actionId + " (" + resA.action.actionType + " for " + resA.action.batchNumber + ").", false);
+      }
+    } else if (decision === "reject") {
+      var resR = Core.rejectAgentAction(state, actionId);
+      if (resR.ok) {
+        persist();
+        render();
+        setStatus("cc-status", "Rejected " + actionId + " without modifying stock.", false);
+      }
+    } else if (decision === "undo") {
+      var resU = Core.undoAgentAction(state, actionId);
+      if (resU.ok) {
+        persist();
+        render();
+        setStatus("cc-status", "Reverted " + actionId + ". Stock & movement ledger restored to prior state.", false);
+      }
+    }
+  }
+
+  function onSensorSubmit(event) {
+    if (!event.target.classList.contains("sensor-form") || !state) return;
+    event.preventDefault();
+    var form = event.target;
+    var stationId = form.dataset.stationId;
+    var temp = readNumber(form.temperature.value);
+    var hum = readNumber(form.humidity.value);
+    if (temp == null || hum == null) {
+      setStatus("sensor-status", "Enter valid numeric temperature and humidity values.", true);
+      return;
+    }
+    Core.updateSensorStation(state, stationId, { currentTemperature: temp, currentHumidity: hum });
+    var added = Core.analyzeBatches(state);
+    persist();
+    render();
+    setStatus(
+      "sensor-status",
+      "Updated " + stationId + " (" + temp + " °C, " + hum + "%). Agent scan complete: " + added.length + " new action(s).",
+      added.length > 0
+    );
+  }
+
+  function toggleAutoScan(enabled) {
+    if (autoScanTimer) {
+      window.clearInterval(autoScanTimer);
+      autoScanTimer = null;
+    }
+    if (enabled) {
+      autoScanTimer = window.setInterval(function () {
+        runAgentScan("Background Auto-Scan");
+      }, 60000);
+      setStatus("cc-status", "Background Auto-Scan enabled (60s interval).", false);
+    } else {
+      setStatus("cc-status", "Background Auto-Scan paused.", false);
+    }
   }
 
   function syncNav() {
-    var hash = window.location.hash || "#board";
+    var hash = window.location.hash || "#command-center";
     document.querySelectorAll(".topnav a").forEach(function (link) {
       if (link.getAttribute("href") === hash) link.setAttribute("aria-current", "location");
       else link.removeAttribute("aria-current");
@@ -1158,7 +985,7 @@
     document.getElementById("reg-facility").addEventListener("change", updateRegisterHints);
     document.getElementById("dis-product").addEventListener("change", function (event) {
       ui.productId = event.target.value;
-      ui.batchNumber = fefoBatchNumber(ui.productId);
+      ui.batchNumber = Core.fefoBatchNumber(state, ui.productId);
       clearDispatchErrors();
       setStatus("dispatch-status", "", false);
       renderDispatchLots();
@@ -1170,6 +997,15 @@
       syncUrl();
       if (!document.getElementById("dis-qty").getAttribute("aria-invalid")) updateDispatchHint();
     });
+
+    document.getElementById("command-center").addEventListener("click", onCommandCenterClick);
+    document.getElementById("agent-scan-btn").addEventListener("click", function () {
+      runAgentScan("Manual scan");
+    });
+    document.getElementById("agent-autoscan").addEventListener("change", function (event) {
+      toggleAutoScan(event.target.checked);
+    });
+    document.getElementById("sensor-grid").addEventListener("submit", onSensorSubmit);
 
     bindFieldClearers();
 
