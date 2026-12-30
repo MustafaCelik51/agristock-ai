@@ -100,12 +100,14 @@
 }
 
 .critical {
-  position: sticky;
-  top: calc(var(--nav-height) - var(--rule-bar));
-  z-index: var(--z-sticky);
+  position: static;
   background: var(--color-accent-2);
   color: var(--color-ink);
   border-bottom: var(--rule-bar) solid var(--color-ink);
+}
+
+main section[id] {
+  scroll-margin-top: calc(var(--nav-height) + var(--space-sm));
 }
 
 .critical-inner {
